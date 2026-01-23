@@ -243,16 +243,16 @@ function App() {
   };
 
   return (
-    <div className="flex h-screen w-full text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900 overflow-hidden bg-transparent p-3">
+    <div className="flex h-screen w-full text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900 overflow-hidden bg-transparent">
       {/* Main Window Container with rounded corners */}
       <div className="flex flex-col h-full w-full bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200/50">
         {/* Custom Title Bar - macOS Style */}
         <div 
           className="h-11 bg-white/90 backdrop-blur-2xl border-b border-slate-200/60 flex items-center justify-between pl-20 pr-4 shadow-sm rounded-t-2xl"
-          style={{ WebkitAppRegion: 'drag' } as any}
+          style={{ '--wails-draggable': 'drag' } as any}
         >
           {/* Left side - macOS traffic lights area */}
-          <div className="absolute left-6 top-1/2 -translate-y-1/2 flex items-center gap-2" style={{ WebkitAppRegion: 'no-drag' } as any}>
+          <div className="absolute left-6 top-1/2 -translate-y-1/2 flex items-center gap-2" style={{ '--wails-draggable': 'no-drag' } as any}>
             <button
               onClick={() => Quit()}
               className="w-3 h-3 rounded-full bg-red-500 hover:bg-red-600 transition-colors shadow-sm"
