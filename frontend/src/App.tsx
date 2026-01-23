@@ -18,13 +18,18 @@ import {
   DuplicateEnvScheme,
   ApplyEnvScheme,
   ExportSchemes,
+  ExportScheme,
   ImportSchemes,
+  ImportSchemeData,
   WriteToShellConfig,
   ReloadCurrentScheme,
   GetAppliedScheme,
+  SaveFileToPath,
+  SaveFileDialog,
 } from '../wailsjs/go/main/App';
 import { WindowMinimise, Quit } from '../wailsjs/runtime/runtime';
 import type { EnvVar } from './types';
+import { main } from '../wailsjs/go/models';
 
 function App() {
   const [schemes, setSchemes] = useState<Record<string, Record<string, string>>>({});
@@ -40,6 +45,12 @@ function App() {
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [duplicatingScheme, setDuplicatingScheme] = useState<string>('');
   const [duplicateNewName, setDuplicateNewName] = useState('');
+  const [showImportDialog, setShowImportDialog] = useState(false);
+  const [importFileContent, setImportFileContent] = useState<string>('');
+  const [importNewName, setImportNewName] = useState('');
+  const [showExportDialog, setShowExportDialog] = useState(false);
+  const [exportFilePath, setExportFilePath] = useState('');
+  const [exportingScheme, setExportingScheme] = useState<string>('');
 
   useEffect(() => {
     loadSchemes();
@@ -187,16 +198,23 @@ function App() {
   };
 
   const handleExport = async () => {
+    if (!selectedScheme) {
+      showMessage('Please select a scheme first');
+      return;
+    }
     try {
-      const json = await ExportSchemes();
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'switchenvs-schemes.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      showMessage('Exported configuration');
+      const filePath = await SaveFileDialog(
+        main.DialogOptions.createFrom({
+          DefaultFilename: `${selectedScheme}.json`,
+          Title: 'Export Scheme',
+          Filters: [{ DisplayName: 'JSON Files', Pattern: '*.json' }],
+        })
+      );
+      if (!filePath) return; // User cancelled
+
+      const json = await ExportScheme(selectedScheme);
+      await SaveFileToPath(filePath, json);
+      showMessage(`Exported ${selectedScheme}`);
     } catch (err) {
       showMessage('Failed to export');
     }
@@ -207,14 +225,27 @@ function App() {
     if (!file) return;
     try {
       const text = await file.text();
-      await ImportSchemes(text);
-      showMessage('Imported configuration');
+      setImportFileContent(text);
+      setImportNewName(file.name.replace('.json', ''));
+      setShowImportDialog(true);
+    } catch (err) {
+      showMessage('Failed to read file');
+    }
+  };
+
+  const handleConfirmImport = async () => {
+    try {
+      await ImportSchemeData(importFileContent, importNewName);
+      showMessage(`Imported ${importNewName}`);
+      setShowImportDialog(false);
+      setImportFileContent('');
+      setImportNewName('');
       loadSchemes();
+      setSelectedScheme(importNewName);
     } catch (err) {
       showMessage('Failed to import');
     }
   };
-
   const handleAddNewVar = async () => {
     if (!newVarKey.trim()) {
       showMessage('Please enter variable name');
@@ -572,7 +603,44 @@ function App() {
               </div>
           </div>
       )}
-  
+
+      {showImportDialog && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 backdrop-blur-sm">
+              <div className="bg-white rounded-xl shadow-2xl border border-slate-100 p-6 w-96 animate-in zoom-in-95 duration-200">
+                  <h3 className="text-lg font-bold text-slate-800 mb-2">Import Scheme</h3>
+                  <p className="text-slate-500 text-sm mb-4">
+                      Enter a name for the imported scheme:
+                  </p>
+                  <input
+                      type="text"
+                      value={importNewName}
+                      onChange={(e) => setImportNewName(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg mb-6 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      autoFocus
+                      onKeyDown={(e) => e.key === 'Enter' && handleConfirmImport()}
+                  />
+                  <div className="flex justify-end gap-3">
+                      <button
+                          onClick={() => {
+                              setShowImportDialog(false);
+                              setImportFileContent('');
+                              setImportNewName('');
+                          }}
+                          className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                      >
+                          Cancel
+                      </button>
+                      <button
+                          onClick={handleConfirmImport}
+                          className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm"
+                      >
+                          Import
+                      </button>
+                  </div>
+              </div>
+          </div>
+      )}
+
       {message && (
           <div className="fixed bottom-6 right-6 z-50 bg-slate-800/90 backdrop-blur text-white px-4 py-3 rounded-lg shadow-xl text-sm font-medium animate-in slide-in-from-bottom-5 fade-in duration-300 flex items-center gap-2 border border-slate-700/50">
               <div className="w-2 h-2 rounded-full bg-green-400 shadow-[0_0_8px_rgba(74,222,128,0.5)]"></div>

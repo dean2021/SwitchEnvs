@@ -8,6 +8,8 @@ import (
 	"os/user"
 	"path/filepath"
 	"strings"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // App struct
@@ -516,7 +518,36 @@ func (a *App) ExportSchemes() (string, error) {
 	return string(data), nil
 }
 
-// ImportSchemes imports schemes from JSON string
+// ExportScheme exports a single scheme to JSON string
+func (a *App) ExportScheme(name string) (string, error) {
+	schemes, err := LoadSchemes()
+	if err != nil {
+		return "", err
+	}
+
+	scheme, exists := schemes.Schemes[name]
+	if !exists {
+		return "", fmt.Errorf("scheme '%s' not found", name)
+	}
+
+	// Export only this scheme
+	exportData := struct {
+		Name string     `json:"name"`
+		Vars SchemeData `json:"vars"`
+	}{
+		Name: name,
+		Vars: scheme,
+	}
+
+	data, err := json.MarshalIndent(exportData, "", "  ")
+	if err != nil {
+		return "", err
+	}
+
+	return string(data), nil
+}
+
+// ImportSchemes imports all schemes from JSON string
 func (a *App) ImportSchemes(jsonData string) error {
 	var schemes AllSchemes
 	if err := json.Unmarshal([]byte(jsonData), &schemes); err != nil {
@@ -528,6 +559,40 @@ func (a *App) ImportSchemes(jsonData string) error {
 	}
 
 	return SaveSchemes(&schemes)
+}
+
+// ImportSchemeData imports a single scheme from JSON string
+func (a *App) ImportSchemeData(jsonData, newName string) error {
+	var importData struct {
+		Name string     `json:"name"`
+		Vars SchemeData `json:"vars"`
+	}
+	if err := json.Unmarshal([]byte(jsonData), &importData); err != nil {
+		return err
+	}
+
+	schemes, err := LoadSchemes()
+	if err != nil {
+		return err
+	}
+
+	// Use the provided name, or keep the original name
+	schemeName := newName
+	if schemeName == "" {
+		schemeName = importData.Name
+	}
+
+	if schemes.Schemes == nil {
+		schemes.Schemes = make(map[string]SchemeData)
+	}
+
+	schemes.Schemes[schemeName] = importData.Vars
+	return SaveSchemes(schemes)
+}
+
+// SaveFileToPath saves the given content to the specified file path
+func (a *App) SaveFileToPath(filePath, content string) error {
+	return os.WriteFile(filePath, []byte(content), 0644)
 }
 
 // ReloadCurrentScheme reloads the current scheme's variables to ~/.switch_env
@@ -555,4 +620,23 @@ func (a *App) ReloadCurrentScheme(name string) error {
 // Greet returns a greeting for the given name
 func (a *App) Greet(name string) string {
 	return fmt.Sprintf("Hello %s, It's show time!", name)
+}
+
+// DialogOptions represents options for file dialogs
+type DialogOptions struct {
+	DefaultFilename string
+	Title           string
+	Filters         []runtime.FileFilter
+}
+
+// SaveFileDialog shows a save file dialog and returns the selected path
+func (a *App) SaveFileDialog(options DialogOptions) (string, error) {
+	dialogOptions := runtime.SaveDialogOptions{
+		Title:   options.Title,
+		Filters: options.Filters,
+	}
+	if options.DefaultFilename != "" {
+		dialogOptions.DefaultFilename = options.DefaultFilename
+	}
+	return runtime.SaveFileDialog(a.ctx, dialogOptions)
 }

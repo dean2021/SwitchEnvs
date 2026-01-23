@@ -30,6 +30,10 @@ export function DuplicateEnvScheme(arg1, arg2) {
   return window['go']['main']['App']['DuplicateEnvScheme'](arg1, arg2);
 }
 
+export function ExportScheme(arg1) {
+  return window['go']['main']['App']['ExportScheme'](arg1);
+}
+
 export function ExportSchemes() {
   return window['go']['main']['App']['ExportSchemes']();
 }
@@ -50,6 +54,10 @@ export function Greet(arg1) {
   return window['go']['main']['App']['Greet'](arg1);
 }
 
+export function ImportSchemeData(arg1, arg2) {
+  return window['go']['main']['App']['ImportSchemeData'](arg1, arg2);
+}
+
 export function ImportSchemes(arg1) {
   return window['go']['main']['App']['ImportSchemes'](arg1);
 }
@@ -64,6 +72,14 @@ export function RemoveFromShellConfig(arg1) {
 
 export function SaveEnvScheme(arg1, arg2) {
   return window['go']['main']['App']['SaveEnvScheme'](arg1, arg2);
+}
+
+export function SaveFileDialog(arg1) {
+  return window['go']['main']['App']['SaveFileDialog'](arg1);
+}
+
+export function SaveFileToPath(arg1, arg2) {
+  return window['go']['main']['App']['SaveFileToPath'](arg1, arg2);
 }
 
 export function SetAppliedScheme(arg1) {
